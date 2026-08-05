@@ -28,9 +28,11 @@
 ## Quickstart
 
 ```bash
-uv sync
-uv run python -m {패키지명}
+make setup   # 의존성 설치 (uv sync)
+make check   # 품질 게이트: 포맷 → 린트 → 타입 → 아키텍처 → 테스트
 ```
+
+코드 수정 후에는 항상 `make format` → `make check`를 실행합니다.
 
 ## 폴더 구조
 
@@ -41,14 +43,23 @@ uv run python -m {패키지명}
 ├── scripts/             # 실행 진입점 스크립트 (train.py, infer.py 등 — 패키지 내부 코드와 분리)
 ├── prompts/             # 사용한 프롬프트 버전 스냅샷 (순번 등으로 이력 추적)
 ├── outputs/             # README에 보여줄 대표 결과 샘플 (대용량 산출물은 gitignore)
-├── tests/               # 테스트
+├── tests/               # 테스트 (예시: 데이터 계약 검증 패턴)
 ├── docs/
 │   ├── INDEX.md         # 문서가 많아지면 여기에 읽기 순서 정리 (적을 땐 비워둬도 됨)
 │   ├── conventions/     # 커밋 컨벤션 등 규칙 문서
 │   ├── experiments/     # 실험 결과 상세 기록 (active/ 진행중, archive/ 과거·보존)
+│   ├── CODEBASE_SANITY.md    # 방법론: 건강한 코드 지형 만들기
+│   ├── CODE_CARTOGRAPHY.md   # 방법론: 에이전트용 코드 지도 만들기
 │   └── TEMPLATE_GUIDE.md
+├── .claude/
+│   ├── rules/GOTCHAS.md # 전역 함정 (매 세션 자동 로드)
+│   ├── ARCHITECTURE.md  # 진입점·의존성 지도 (필요할 때 읽음)
+│   ├── LEXICON.md       # 도메인 용어집 (필요할 때 읽음)
+│   ├── hooks/           # 지도 갱신 확인 Stop 훅
+│   └── settings.json    # 훅 등록
 ├── secrets/             # (gitignore) 비밀값, 커밋 금지
 ├── .env.example
+├── Makefile             # setup / run / test / format / check 표준 명령
 ├── CLAUDE.md            # AI 코딩 에이전트용 프로젝트 가이드
 └── README.md            # 이 파일
 ```

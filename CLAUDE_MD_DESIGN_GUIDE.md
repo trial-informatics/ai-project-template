@@ -9,6 +9,34 @@ The goal is to decide what guidance belongs at each level of the project so Clau
 
 Use this document when creating, reviewing, or refactoring project-level AI guidance files.
 
+> **Relationship to this template**: this is the general design theory. The applied system this
+> template ships with — map files (`.claude/ARCHITECTURE.md`, `.claude/LEXICON.md`,
+> `.claude/rules/GOTCHAS.md`), their loading policy, and the update-guarantee hook — is documented
+> in [docs/CODE_CARTOGRAPHY.md](docs/CODE_CARTOGRAPHY.md). When the two disagree, the applied
+> system wins for projects created from this template.
+
+---
+
+## Loading Mechanics (verified, Claude Code v2.1.198+)
+
+Placement decisions below depend on how files are actually loaded:
+
+| Location | Loaded |
+|---|---|
+| Root `CLAUDE.md` | Every session, at start |
+| `.claude/rules/*.md` **without** `paths:` frontmatter | **Every session, at start (eager)** |
+| `.claude/rules/*.md` **with** `paths:` frontmatter | When Claude touches matching files |
+| Subfolder `CLAUDE.md` | When Claude reads/edits files in that folder |
+| Anything else (e.g. `.claude/ARCHITECTURE.md`) | Never automatically — only via an instruction/pointer |
+
+**Pitfall**: putting a scoped rule in `.claude/rules/` and forgetting the `paths:` frontmatter
+makes it load in every session. Reserve frontmatter-less rules files for content that must always
+be in context (e.g. global gotchas).
+
+Placement principle: **if the AI cannot know the moment it needs the information (traps, unknown
+unknowns), load it eagerly. If the AI knows it is missing something (structure, terminology —
+known unknowns), a pointer in root `CLAUDE.md` is enough.**
+
 ---
 
 ## Core Principle
@@ -37,9 +65,11 @@ project/
 ├── CLAUDE.md
 ├── CLAUDE.local.md
 ├── .claude/
+│   ├── ARCHITECTURE.md        # entry points & dependency map (pointer-loaded)
+│   ├── LEXICON.md             # business terms ↔ code names (pointer-loaded)
 │   └── rules/
-│       ├── api.md
-│       ├── frontend.md
+│       ├── GOTCHAS.md         # global traps (no frontmatter → eager-loaded)
+│       ├── api.md             # scoped rules (paths: frontmatter → lazy-loaded)
 │       ├── testing.md
 │       ├── security.md
 │       └── data-pipeline.md
@@ -134,6 +164,21 @@ Examples:
 * Rules for generated files
 * Rules for clinical, financial, or compliance-sensitive logic
 
+### Put it in a map file when:
+
+The information answers "where should I go / what must I not touch", not "how do I edit".
+
+* Entry points, module responsibilities, dependency direction, no-go zones
+  → `.claude/ARCHITECTURE.md` (pointer from root `CLAUDE.md`)
+* Business terms vs. code/DB names, easily-confused pairs
+  → `.claude/LEXICON.md` (pointer from root `CLAUDE.md`)
+* Traps that apply to every module and are easy to hit without noticing
+  → `.claude/rules/GOTCHAS.md` (no frontmatter — eager-loaded; keep it short)
+
+Depth rule: maps hold **breadth** (one line per module — cheap, stable). **Depth** (how to work
+inside a module) belongs in that module's `CLAUDE.md`. Implementation details belong nowhere —
+the code is the source of truth.
+
 ### Put it in `CLAUDE.local.md` when:
 
 The instruction is personal, machine-specific, or not safe to commit.
@@ -193,6 +238,8 @@ It should be short enough for Claude to read often and accurate enough to guide 
 - `[folder]/`: [responsibility]
 - `[folder]/`: [responsibility]
 - `[folder]/`: [responsibility]
+<!-- When this map grows beyond a handful of lines, move it to .claude/ARCHITECTURE.md
+     and keep only a pointer here: "Before exploring, read .claude/ARCHITECTURE.md" -->
 
 ## Main Entry Points
 - App entry: `[path]`
@@ -217,6 +264,8 @@ It should be short enough for Claude to read often and accurate enough to guide 
 - Lint: `[command]`
 - Type check: `[command]`
 - Build: `[command]`
+<!-- Projects from this template standardize these as make setup / run / test / format / check.
+     Completion criterion: `make check` passes. -->
 
 ## Global Rules
 - Follow existing project structure.

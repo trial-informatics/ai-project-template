@@ -10,6 +10,13 @@
 - `{도메인명}/`, `tests/`, `docs/` 관련 작업 → 이 파일 계속 읽기
 - 하위 폴더에 `CLAUDE.md`가 있으면 그쪽으로 이동 (이 파일 이하 읽지 않아도 됨)
 
+## 코드 지도
+
+- 구조·진입점 파악이 필요한 탐색을 시작하기 전에 `.claude/ARCHITECTURE.md`를 먼저 읽는다. `find`/`grep`으로 전체를 훑지 않는다.
+- 비즈니스 용어와 코드 명칭이 헷갈리면 `.claude/LEXICON.md`를 읽는다.
+- 전역 함정은 `.claude/rules/GOTCHAS.md`에 있다 (자동 로드됨).
+- 진입점·모듈 구조·의존 방향을 바꾸는 변경을 했다면, 같은 작업 안에서 `.claude/ARCHITECTURE.md`를 갱신한다 (함수 내부 로직 수정은 해당 없음). 새 용어·명칭 불일치가 생기면 `.claude/LEXICON.md`에 추가한다.
+
 ## 제약 조건
 
 - `secrets/` 폴더와 `.env` 파일은 읽거나 출력하지 않는다. `.env.example`은 읽어도 된다.
@@ -33,9 +40,8 @@
 - TDD 적용 기준:
   - 적용: 버그 수정, 비즈니스 로직, 리팩토링, 회귀 위험이 있는 변경
   - 선택적 적용: UI 스타일, 문구, 로그, throwaway 프로토타입
-- 완료 기준:
-  - TDD 대상: 관련 테스트와 `uv run python -m unittest discover -s tests` 통과
-  - TDD 비대상: lint 통과와 동작 직접 확인
+- 완료 기준: `make check` 통과 (포맷 → 린트 → 타입 → 아키텍처 → 테스트). 코드 수정 후 `make format` → `make check` 순으로 실행한다.
+- 검증 분리: 결정적 코드(스키마 검증, 정규화, 재시도 로직 등)는 테스트로, 비결정적 모델 출력 품질(F1 등)은 `eval/` + `docs/experiments/` 평가로 확인한다. 평가는 `make check`에 넣지 않는다.
 
 ## 공통 코딩 컨벤션
 
@@ -44,6 +50,7 @@
 - 환경 변수·비밀값은 `env.py`를 통해서만 접근
 - 여러 스크립트가 공유하는 설정값(모델명, threshold 등)은 `config.py`에 중앙화
 - 불필요한 추상화 금지, 기존 유틸 재사용 우선
+- 외부 입력(AI 모델 응답, 외부 API, 파일 파싱 결과)은 내부 로직에 넘기기 전에 pydantic 모델로 검증 — 예시: `tests/test_data_contract_example.py`
 
 ## 평가(eval) vs 실험 기록(experiments)
 

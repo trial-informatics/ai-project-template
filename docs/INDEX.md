@@ -9,3 +9,8 @@
 2. `docs/experiments/active/` — 현재 유효한 실험 분석
 3. `docs/conventions/` — 커밋 등 작업 규칙
 4. `CLAUDE.md` — 폴더/아키텍처 상세, AI 에이전트 참고용
+
+## 방법론 문서 (읽는 순서 중요: 지형 먼저, 지도 나중)
+
+1. `docs/CODEBASE_SANITY.md` — 건강한 코드 지형 만들기 (make check, 테스트, 데이터 계약, 모듈 경계)
+2. `docs/CODE_CARTOGRAPHY.md` — 에이전트용 코드 지도 만들기 (.claude/ 지도 파일, 모듈 CLAUDE.md)
