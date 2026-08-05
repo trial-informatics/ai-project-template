@@ -1,12 +1,38 @@
 [project]
-name = "{project-name}"
+name = "my-project" # TODO: 프로젝트명으로 변경 (하이픈 가능, 공백·중괄호 불가)
 version = "0.1.0"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = ["pydantic>=2"]
+
+[dependency-groups]
+dev = ["ruff>=0.8", "pytest>=8", "mypy>=1.13", "import-linter>=2"]
 
 [tool.ruff]
 line-length = 100
 
-[build-system]
-requires = ["hatchling"]
-build-backend = "hatchling.build"
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "UP", "B"]
+
+[tool.mypy]
+# 느슨하게 시작한다. 프로젝트가 안정되면 strict 옵션을 단계적으로 켠다.
+files = ["."]
+exclude = ['^\.venv/']
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+# --- 아키텍처 검사 (import-linter) ---
+# 소스 패키지를 만든 뒤: (1) 아래 주석을 해제하고 {도메인명}을 실제 패키지명으로 교체,
+# (2) Makefile check 타깃의 lint-imports 줄도 주석 해제.
+# 계층 이름(domain, infrastructure 등)은 프로젝트 구조에 맞게 수정한다.
+#
+# [tool.importlinter]
+# root_packages = ["{도메인명}"]
+#
+# [[tool.importlinter.contracts]]
+# name = "domain은 infrastructure를 import하지 않는다"
+# type = "forbidden"
+# source_modules = ["{도메인명}.domain"]
+# forbidden_modules = ["{도메인명}.infrastructure"]
