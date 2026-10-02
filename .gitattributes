@@ -1,0 +1,2 @@
+# 저장소·작업 트리 모두 LF — core.autocrlf 설정과 무관하게 훅·Makefile·스크립트가 모든 OS에서 같은 바이트로 실행된다
+* text=auto eol=lf

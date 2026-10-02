@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  # uv.lock이 pyproject.toml과 어긋나면 조용히 재생성하지 않고 실패시킨다 — 로컬에서 `uv lock` 후 함께 커밋
+  UV_LOCKED: "1"
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # Python 버전은 .python-version을 따른다 (uv sync가 없으면 자동 설치)
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.2.0 # v8부터 메이저 floating 태그(v10)가 없어 전체 버전을 쓴다
+
+      - name: Install dependencies
+        run: make setup
+
+      - name: Quality gate
+        run: make check

@@ -1,0 +1,70 @@
+[project]
+name = "my-project" # TODO: 프로젝트명으로 변경 (하이픈 가능, 공백·중괄호 불가). 변경 후 `uv lock`을 실행하고 uv.lock을 함께 커밋
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = ["pydantic>=2"]
+
+[dependency-groups]
+dev = ["ruff>=0.8", "pytest>=8", "mypy>=1.13", "import-linter>=2"]
+
+[tool.ruff]
+line-length = 100
+# 문서(.md) 안의 코드블록은 게이트에서 제외 — 실험 노트의 의사코드 때문에 make check가 깨지지 않게 (ruff 0.14+는 md 코드블록도 포맷).
+# 노트북(.ipynb)도 빼려면 "*.ipynb"를 추가한다 (기본: 노트북도 ruff가 포맷·린트).
+extend-exclude = ["*.md"]
+
+[tool.ruff.lint]
+# DTZ(naive datetime 금지)·BLE(광역 except 금지)는 GOTCHAS의 함정을 도구로 강제하는 규칙이다.
+select = ["E", "W", "F", "I", "UP", "B", "DTZ", "BLE"]
+
+[tool.ruff.lint.isort]
+required-imports = ["from __future__ import annotations"]
+
+[tool.ruff.lint.per-file-ignores]
+"*.ipynb" = ["I002"] # 노트북 첫 셀에는 future import를 강제하지 않는다
+
+[tool.ruff.lint.pycodestyle]
+# 포매터가 못 자르는 긴 문자열·주석(프롬프트 등)은 120칸까지 허용한다 (한글은 글자당 2칸이라 약 59자) (포맷 폭은 100 유지).
+max-line-length = 120
+
+[tool.mypy]
+# 느슨하게 시작한다. 프로젝트가 안정되면 strict 옵션(check_untyped_defs 등)을 단계적으로 켠다.
+files = ["."]
+exclude = ['^\.venv/']
+ignore_missing_imports = true
+explicit_package_bases = true # scripts/·tests/ 모듈명을 scripts.x·tests.x로 고정 (동일 파일명 충돌 방지)
+warn_unused_ignores = true
+plugins = ["pydantic.mypy"]
+
+[tool.pydantic-mypy]
+init_typed = true # 플러그인을 켤 때 필수 — 없으면 생성자 인자가 Any가 되어 검사가 오히려 느슨해진다
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+# --- 아키텍처 검사 (import-linter) ---
+# 패키지 안에 계층(서브패키지, 예: domain/·infrastructure/)이 생긴 뒤: (1) 아래 주석을 해제하고 {도메인명}을 실제 패키지명으로 교체,
+# (2) Makefile check 타깃의 lint-imports 줄도 주석 해제. 계층이 없는 새 패키지에서는 "Module ... does not exist"로 실패한다.
+# 계층 이름(domain, infrastructure 등)은 프로젝트 구조에 맞게 수정한다.
+#
+# [tool.importlinter]
+# root_packages = ["{도메인명}"]
+#
+# [[tool.importlinter.contracts]]
+# name = "domain은 infrastructure를 import하지 않는다"
+# type = "forbidden"
+# source_modules = ["{도메인명}.domain"]
+# forbidden_modules = ["{도메인명}.infrastructure"]
+
+# --- 패키지 설치가 필요할 때만 (CLI 도구·배포용) ---
+# build-system이 없는 가상 프로젝트에서는 [project.scripts] 콘솔 명령이 조용히 무시된다. 필요하면 아래 주석을 해제한다.
+# (패키지 폴더가 없는 상태에서 켜면 uv sync가 실패하므로 기본은 주석.)
+#
+# [build-system]
+# requires = ["uv_build>=0.12,<0.13"] # uv 버전과 맞춘다
+# build-backend = "uv_build"
+#
+# [tool.uv.build-backend]
+# module-name = "{도메인명}"
+# module-root = "" # 패키지가 src/가 아니라 저장소 루트에 있을 때

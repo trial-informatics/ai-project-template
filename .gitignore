@@ -1,0 +1,32 @@
+# 비밀값 (커밋 금지)
+secrets/
+.env
+.env.*
+!.env.example
+
+# Python·도구 캐시
+__pycache__/
+*.pyc
+.venv/
+.ruff_cache/
+.pytest_cache/
+.mypy_cache/
+
+# Claude Code 개인 설정 (공용 .claude/settings.json·CLAUDE.md는 커밋)
+CLAUDE.local.md
+.claude/settings.local.json
+
+# OS 잡파일
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 대용량·민감 데이터와 학습 산출물 — 기본 커밋 금지
+# (소형 비식별 픽스처는 tests/fixtures/, README용 대표 샘플은 outputs/ 에 둔다)
+# 루트 기준(/)만 무시한다 — 서브패키지나 tests/fixtures 아래의 같은 이름 폴더는 추적된다.
+/data/
+/runs/
+/checkpoints/
+/wandb/
+/mlruns/
+.ipynb_checkpoints/
