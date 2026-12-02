@@ -6,7 +6,7 @@
 - Approved by: [승인자 또는 미승인]
 - Supersedes: [이 ADR이 통째로 대체하는 ADR 번호, 해당 시]
 - Superseded by: [이 ADR을 대체한 ADR 번호, 해당 시]
-- Amends: [이 ADR이 일부만 바꾸는 ADR 번호, 해당 시]
+- Amends: [이 ADR이 일부만 바꾸는 ADR 번호, 해당 시. 옛 ADR의 어느 문장이 달라지는지 Context에 적는다]
 - Amended by: [이 ADR의 일부를 바꾼 ADR 번호, 해당 시]
 
 ## Context
@@ -33,7 +33,7 @@
 [어떤 상황에서 이 결정을 다시 검토할지]
 
 ## References
-[요구사항, 설계 문서, 평가·실험 결과, Plan, PR 링크]
+[요구사항, 설계 문서, 평가·실험 결과, Plan, PR 링크. 이 결정이 딛고 선 다른 ADR도 여기에 링크한다]
 
 ## Updates (optional)
 [승인 후 알게 된 사실을 날짜와 함께 덧붙인다. 예: - 2026-05-10: 월 비용이 예상의 약 2배로 확인됨. 결정은 유지]
