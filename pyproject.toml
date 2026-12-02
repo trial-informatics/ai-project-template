@@ -1,8 +1,14 @@
 [project]
-name = "my-project" # TODO: 프로젝트명으로 변경 (하이픈 가능, 공백·중괄호 불가)
+name = "my-project" # TODO: 프로젝트명으로 변경 (하이픈 가능, 공백·중괄호 불가). src/my_project/ 폴더 이름도 함께 바꾼다
 version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = ["pydantic>=2"]
+
+# 패키지는 src/ 아래에 둔다. `uv sync`가 편집 가능 모드로 설치하므로
+# tests/, evals/, experiments/, scripts/ 어디서든 `import my_project`가 된다.
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
 
 [dependency-groups]
 dev = ["ruff>=0.8", "pytest>=8", "mypy>=1.13", "import-linter>=2"]
@@ -11,12 +17,25 @@ dev = ["ruff>=0.8", "pytest>=8", "mypy>=1.13", "import-linter>=2"]
 line-length = 100
 
 [tool.ruff.lint]
-select = ["E", "W", "F", "I", "UP", "B"]
+select = ["E", "W", "F", "I", "UP", "B", "TID251"]
+
+# 패키지(src/) 코드는 패키지 밖 폴더를 import하지 않는다 (TID251).
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"experiments".msg = "패키지 코드는 experiments/를 import하지 않는다. 채택한 코드는 패키지로 옮겨라."
+"evals".msg = "패키지 코드는 evals/를 import하지 않는다."
+"scripts".msg = "패키지 코드는 scripts/를 import하지 않는다. 로직은 패키지에 두고 스크립트가 그것을 호출한다."
+"tests".msg = "패키지 코드는 tests/를 import하지 않는다."
+
+[tool.ruff.lint.per-file-ignores]
+"!src/**" = ["TID251"] # 위 금지는 src/ 안에만 적용한다
 
 [tool.mypy]
 # 느슨하게 시작한다. 프로젝트가 안정되면 strict 옵션을 단계적으로 켠다.
 files = ["."]
 exclude = ['^\.venv/']
+# 모듈 이름의 기준 경로: 패키지는 src/, 그 밖(scripts/x.py → scripts.x)은 저장소 루트.
+mypy_path = "src"
+explicit_package_bases = true
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
@@ -24,15 +43,56 @@ testpaths = ["tests"]
 pythonpath = ["."]
 
 # --- 아키텍처 검사 (import-linter) ---
-# 소스 패키지를 만든 뒤: (1) 아래 주석을 해제하고 {도메인명}을 실제 패키지명으로 교체,
-# (2) Makefile check 타깃의 lint-imports 줄도 주석 해제.
-# 계층 이름(domain, infrastructure 등)은 프로젝트 구조에 맞게 수정한다.
+# src/my_project/ 안에 모듈 폴더가 둘 이상 생기면 `make check`가 실패하며 이 설정을 켜라고 알려 준다.
+# 아래 주석을 해제하고 패키지·모듈 이름을 실제 이름으로 바꾼다. 규칙의 기준은 ARCHITECTURE.md의 import 방향표다.
+# 계약 이름은 위반 시 그대로 출력되므로 고치는 방법까지 적는다.
 #
 # [tool.importlinter]
-# root_packages = ["{도메인명}"]
+# root_package = "my_project"
+# include_external_packages = true # 외부 SDK 규칙을 검사하려면 필요
 #
 # [[tool.importlinter.contracts]]
-# name = "domain은 infrastructure를 import하지 않는다"
+# name = "계층 방향: 위에서 아래로만 import한다 (기능은 infrastructure를 직접 쓰지 말고 main.py에서 주입받는다)"
+# type = "layers"
+# containers = ["my_project"]
+# exhaustive = true # 패키지 바로 아래의 모든 모듈을 층에 적어야 통과한다. 새 폴더를 만들면 여기에도 추가한다
+# layers = [
+#     "main",
+#     "pipelines",
+#     "infrastructure",
+#     # 같은 줄의 `:`는 같은 층이며 서로 import할 수 있다는 뜻이다
+#     "extract : ich",
+#     "shared",
+#     "config",
+# ]
+#
+# [[tool.importlinter.contracts]]
+# name = "pipelines는 infrastructure를 import하지 않는다 (구체 어댑터는 main.py에서 주입)"
 # type = "forbidden"
-# source_modules = ["{도메인명}.domain"]
-# forbidden_modules = ["{도메인명}.infrastructure"]
+# source_modules = ["my_project.pipelines"]
+# forbidden_modules = ["my_project.infrastructure"]
+#
+# # 공개 계약: 기능마다 계약을 하나씩 둔다. source_modules에는 그 기능과 진입점을 뺀 나머지 영역을 적는다.
+# [[tool.importlinter.contracts]]
+# name = "extract는 공개 계약으로만 import한다 (from my_project.extract import ... 형태만 허용)"
+# type = "forbidden"
+# source_modules = ["my_project.pipelines", "my_project.infrastructure", "my_project.ich"]
+# forbidden_modules = ["my_project.extract.*"]
+# allow_indirect_imports = true # 최상위 __init__을 거친 import는 허용하고 하위 모듈 직접 import만 막는다
+#
+# # 외부 SDK 위치: providers/와 infrastructure/를 뺀 모든 영역을 source_modules에 적는다.
+# [[tool.importlinter.contracts]]
+# name = "외부 SDK는 providers/와 infrastructure/에서만 import한다"
+# type = "forbidden"
+# source_modules = [
+#     "my_project.main",
+#     "my_project.pipelines",
+#     "my_project.extract",
+#     "my_project.ich",
+#     "my_project.shared",
+#     "my_project.config",
+# ]
+# forbidden_modules = ["google", "psycopg"] # 프로젝트가 쓰는 SDK를 모두 적는다
+# allow_indirect_imports = true
+# # providers/가 실제로 import하는 SDK마다 한 줄씩 적는다. 해당 import가 없는 줄은 오류가 난다.
+# ignore_imports = ["my_project.*.providers.* -> google"]

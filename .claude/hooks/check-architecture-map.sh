@@ -18,5 +18,5 @@ git status --porcelain | grep -q 'ARCHITECTURE.md' && exit 0
 
 echo "구조 변경 후보 감지 (.py 추가/삭제/이동):" >&2
 echo "$structural" >&2
-echo "진입점·모듈 구조·의존 방향이 바뀌었다면 .claude/ARCHITECTURE.md를 갱신하라. 바뀌지 않았다면 그대로 종료해도 된다." >&2
+echo "진입점·모듈 구조·의존 방향이 바뀌었다면 ARCHITECTURE.md를 갱신하라. 바뀌지 않았다면 그대로 종료해도 된다." >&2
 exit 2
