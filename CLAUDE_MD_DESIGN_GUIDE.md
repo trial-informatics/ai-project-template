@@ -9,11 +9,13 @@ The goal is to decide what guidance belongs at each level of the project so Clau
 
 Use this document when creating, reviewing, or refactoring project-level AI guidance files.
 
-> **Relationship to this template**: this is the general design theory. The applied system this
-> template ships with — map files (`.claude/ARCHITECTURE.md`, `.claude/LEXICON.md`,
-> `.claude/rules/GOTCHAS.md`), their loading policy, and the update-guarantee hook — is documented
-> in [docs/CODE_CARTOGRAPHY.md](docs/CODE_CARTOGRAPHY.md). When the two disagree, the applied
-> system wins for projects created from this template.
+> **Relationship to this template**: this is the general design theory. In projects created from
+> this template the tool-neutral rules live in `AGENTS.md`, and root `CLAUDE.md` imports it with
+> `@AGENTS.md`; where this guide says "root `CLAUDE.md`", read it as `AGENTS.md` unless the content
+> is specific to Claude Code. The applied system — map files (`ARCHITECTURE.md`,
+> `.claude/LEXICON.md`, `.claude/rules/GOTCHAS.md`), their loading policy, and the update-guarantee
+> hook — is documented in [docs/CODE_CARTOGRAPHY.md](docs/CODE_CARTOGRAPHY.md). When the two
+> disagree, the applied system wins for projects created from this template.
 
 ---
 
@@ -27,7 +29,7 @@ Placement decisions below depend on how files are actually loaded:
 | `.claude/rules/*.md` **without** `paths:` frontmatter | **Every session, at start (eager)** |
 | `.claude/rules/*.md` **with** `paths:` frontmatter | When Claude touches matching files |
 | Subfolder `CLAUDE.md` | When Claude reads/edits files in that folder |
-| Anything else (e.g. `.claude/ARCHITECTURE.md`) | Never automatically — only via an instruction/pointer |
+| Anything else (e.g. `ARCHITECTURE.md`, `.claude/LEXICON.md`) | Never automatically — only via an instruction/pointer |
 
 **Pitfall**: putting a scoped rule in `.claude/rules/` and forgetting the `paths:` frontmatter
 makes it load in every session. Reserve frontmatter-less rules files for content that must always
@@ -64,8 +66,8 @@ Use this hierarchy when the project is large enough to need scoped guidance.
 project/
 ├── CLAUDE.md
 ├── CLAUDE.local.md
+├── ARCHITECTURE.md            # entry points & dependency map (pointer-loaded)
 ├── .claude/
-│   ├── ARCHITECTURE.md        # entry points & dependency map (pointer-loaded)
 │   ├── LEXICON.md             # business terms ↔ code names (pointer-loaded)
 │   └── rules/
 │       ├── GOTCHAS.md         # global traps (no frontmatter → eager-loaded)
@@ -169,7 +171,7 @@ Examples:
 The information answers "where should I go / what must I not touch", not "how do I edit".
 
 * Entry points, module responsibilities, dependency direction, no-go zones
-  → `.claude/ARCHITECTURE.md` (pointer from root `CLAUDE.md`)
+  → `ARCHITECTURE.md` (pointer from `AGENTS.md`)
 * Business terms vs. code/DB names, easily-confused pairs
   → `.claude/LEXICON.md` (pointer from root `CLAUDE.md`)
 * Traps that apply to every module and are easy to hit without noticing
@@ -238,8 +240,8 @@ It should be short enough for Claude to read often and accurate enough to guide 
 - `[folder]/`: [responsibility]
 - `[folder]/`: [responsibility]
 - `[folder]/`: [responsibility]
-<!-- When this map grows beyond a handful of lines, move it to .claude/ARCHITECTURE.md
-     and keep only a pointer here: "Before exploring, read .claude/ARCHITECTURE.md" -->
+<!-- When this map grows beyond a handful of lines, move it to ARCHITECTURE.md
+     and keep only a pointer here: "Before exploring, read ARCHITECTURE.md" -->
 
 ## Main Entry Points
 - App entry: `[path]`

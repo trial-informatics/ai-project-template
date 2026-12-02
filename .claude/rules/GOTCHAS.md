@@ -7,7 +7,7 @@
 그러므로 **모든 모듈에 공통으로 적용되고, 어기는 순간을 스스로 알아차리기 어려운 함정만** 짧게 유지하라.
 
 - 도메인 용어 → `.claude/LEXICON.md`
-- 구조·진입점 안내 → `.claude/ARCHITECTURE.md`
+- 구조·진입점·코드 배치·import 방향 → `ARCHITECTURE.md`
 - 특정 모듈 전용 함정 → 해당 모듈의 `CLAUDE.md`
 
 ## 함정 목록

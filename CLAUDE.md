@@ -1,63 +1,11 @@
 # CLAUDE.md
 
-> 이 파일은 AI 코딩 에이전트(Claude Code 등)가 이 프로젝트를 다룰 때 참조하는 가이드다.
-> 프로젝트가 커지면 하위 폴더에 별도 `CLAUDE.md`를 두고, 하위 폴더의 `CLAUDE.md`가 이 루트 파일보다 우선한다.
+@AGENTS.md
 
-{프로젝트 한 줄 소개}
+## Claude Code 전용
 
-## 작업 라우팅
+공통 지침은 위에서 불러온 `AGENTS.md`에 있다. 여기에는 Claude Code에만 해당하는 내용만 적는다.
 
-- `{도메인명}/`, `tests/`, `docs/` 관련 작업 → 이 파일 계속 읽기
-- 하위 폴더에 `CLAUDE.md`가 있으면 그쪽으로 이동 (이 파일 이하 읽지 않아도 됨)
-
-## 코드 지도
-
-- 구조·진입점 파악이 필요한 탐색을 시작하기 전에 `.claude/ARCHITECTURE.md`를 먼저 읽는다. `find`/`grep`으로 전체를 훑지 않는다.
-- 비즈니스 용어와 코드 명칭이 헷갈리면 `.claude/LEXICON.md`를 읽는다.
-- 전역 함정은 `.claude/rules/GOTCHAS.md`에 있다 (자동 로드됨).
-- 진입점·모듈 구조·의존 방향을 바꾸는 변경을 했다면, 같은 작업 안에서 `.claude/ARCHITECTURE.md`를 갱신한다 (함수 내부 로직 수정은 해당 없음). 새 용어·명칭 불일치가 생기면 `.claude/LEXICON.md`에 추가한다.
-
-## 제약 조건
-
-- `secrets/` 폴더와 `.env` 파일은 읽거나 출력하지 않는다. `.env.example`은 읽어도 된다.
-- 사용자가 명시하지 않은 대량 삭제·포맷팅·구조 변경 금지.
-- 하위 폴더에 `CLAUDE.md`가 있으면 루트보다 우선한다.
-
-## 프로젝트 컨텍스트
-
-{이 프로젝트가 왜 존재하는지, 어떤 문제를 푸는지, 핵심 도메인 개념}
-
-## 아키텍처 개요
-
-{주요 모듈/폴더가 무엇을 담당하는지 — 상세할수록 AI가 탐색하기 쉬움}
-
----
-
-## 공통 개발 원칙
-
-- **Karpathy-first, TDD-when-risky.**
-- 코드를 건드리기 전 요구사항·가정·성공 기준을 명확히 정의한다.
-- TDD 적용 기준:
-  - 적용: 버그 수정, 비즈니스 로직, 리팩토링, 회귀 위험이 있는 변경
-  - 선택적 적용: UI 스타일, 문구, 로그, throwaway 프로토타입
-- 완료 기준: `make check` 통과 (포맷 → 린트 → 타입 → 아키텍처 → 테스트). 코드 수정 후 `make format` → `make check` 순으로 실행한다.
-- 검증 분리: 결정적 코드(스키마 검증, 정규화, 재시도 로직 등)는 테스트로, 비결정적 모델 출력 품질(F1 등)은 `eval/` + `docs/experiments/` 평가로 확인한다. 평가는 `make check`에 넣지 않는다.
-
-## 공통 코딩 컨벤션
-
-- Python 3.12+, `from __future__ import annotations`, `uv run` 사용
-- 공개 dataclass는 `frozen=True`
-- 환경 변수·비밀값은 `env.py`를 통해서만 접근
-- 여러 스크립트가 공유하는 설정값(모델명, threshold 등)은 `config.py`에 중앙화
-- 불필요한 추상화 금지, 기존 유틸 재사용 우선
-- 외부 입력(AI 모델 응답, 외부 API, 파일 파싱 결과)은 내부 로직에 넘기기 전에 pydantic 모델로 검증 — 예시: `tests/test_data_contract_example.py`
-
-## 평가(eval) vs 실험 기록(experiments)
-
-- `{도메인명}/eval/` — 평가 데이터셋으로 정량 평가를 수행하는 **코드**
-- `docs/experiments/` — 무엇을 왜 시도했고 결론이 무엇인지 적는 **서술형 기록**
-- 둘을 섞지 않는다. 평가 스크립트 결과를 문서화할 땐 `docs/experiments/active/`에 분석을 남긴다.
-
-## 실험 코드 → 제품 코드
-
-- 실험 코드를 복사·수정해서 그대로 제품 코드로 승격하지 않는다. 제품화 시점에는 최소 구현·최고 효율만 남겨 처음부터 재작성한다.
+- `.claude/rules/GOTCHAS.md`는 세션 시작 시 자동 로드된다. `ARCHITECTURE.md`와 `.claude/LEXICON.md`는 자동 로드되지 않으므로 필요할 때 읽는다.
+- `.py` 파일을 추가·삭제·이동한 채 작업을 끝내려 하면 Stop 훅(`.claude/hooks/check-architecture-map.sh`)이 `ARCHITECTURE.md` 갱신 여부를 한 번 확인시킨다. 구조 변경이 아니면 그대로 종료해도 된다.
+- 하위 폴더에 `CLAUDE.md`가 있으면 그 폴더의 파일을 다룰 때 함께 로드된다. 루트 지침을 반복하지 않고 그 폴더에만 해당하는 내용만 적는다.

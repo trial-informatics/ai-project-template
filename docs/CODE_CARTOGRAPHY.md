@@ -12,13 +12,14 @@
 
 ```
 프로젝트/
-├── CLAUDE.md                    [최상위 나침반] 명령·공통 규칙·지도 목차 (매 세션 자동 로드)
+├── AGENTS.md                    [최상위 나침반] 명령·공통 규칙·지도 목차 (도구 공통)
+├── CLAUDE.md                    `@AGENTS.md`로 위 파일을 불러온다 (매 세션 자동 로드)
+├── ARCHITECTURE.md              [지형도] 진입점·코드 배치표·import 방향표. 필요할 때 읽음
 ├── .claude/
 │   ├── rules/
 │   │   └── GOTCHAS.md           [전역 함정] 매 세션 자동 로드
-│   ├── ARCHITECTURE.md          [지형도] 진입점·의존성. 필요할 때 읽음
 │   └── LEXICON.md               [용어집] 비즈니스 용어 ↔ 코드 명칭. 필요할 때 읽음
-└── {도메인명}/
+└── src/my_project/
     └── {모듈}/
         └── CLAUDE.md            [모듈 현장 매뉴얼] 해당 모듈 작업 시 자동 로드 (조건부 — 아래 4절)
 ```
@@ -29,11 +30,11 @@ Claude Code의 실제 로딩 메커니즘 (공식 문서 기준, v2.1.198+):
 
 | 위치 | 로딩 |
 |---|---|
-| 루트 `CLAUDE.md` | 세션 시작 시 항상 |
+| 루트 `CLAUDE.md` (`@AGENTS.md`로 공통 지침을 불러옴) | 세션 시작 시 항상 |
 | `.claude/rules/*.md` (frontmatter 없음) | 세션 시작 시 항상 |
 | `.claude/rules/*.md` (`paths:` frontmatter 있음) | 매칭 파일을 만질 때 |
 | 하위 폴더 `CLAUDE.md` | 그 폴더의 파일을 읽거나 수정할 때 |
-| 그 외 (`.claude/ARCHITECTURE.md` 등) | 자동 로드 안 됨 — 지시를 보고 직접 읽음 |
+| 그 외 (`ARCHITECTURE.md`, `.claude/LEXICON.md` 등) | 자동 로드 안 됨 — 지시를 보고 직접 읽음 |
 
 배치 원칙은 하나다:
 
@@ -42,7 +43,7 @@ Claude Code의 실제 로딩 메커니즘 (공식 문서 기준, v2.1.198+):
 - **GOTCHAS는 상시 로드** — 함정은 밟는 순간을 모른다. `datetime.now()`를 쓰면서 "이게 금지인가?"
   하고 의심할 이유가 없으므로, 찾아보지도 않는다 (unknown unknown). 그래서 `rules/`에 둔다.
 - **ARCHITECTURE·LEXICON은 포인터** — "결제 로직이 어디 있지?"는 AI가 모른다는 걸 스스로 아는
-  질문이다 (known unknown). 루트 `CLAUDE.md`의 안내를 보고 필요할 때 읽으면 되고, 탐색이 필요
+  질문이다 (known unknown). `AGENTS.md`의 안내를 보고 필요할 때 읽으면 되고, 탐색이 필요
   없는 요청에서는 토큰을 아낀다.
 
 이 때문에 GOTCHAS는 항상 짧아야 한다 — 전 모듈 공통이면서 어기기 쉬운 것만. 길어지면 상시
@@ -51,10 +52,10 @@ Claude Code의 실제 로딩 메커니즘 (공식 문서 기준, v2.1.198+):
 ## 3. 각 지도 파일 작성법
 
 예시 전문은 실제 파일에 있다: [GOTCHAS](../.claude/rules/GOTCHAS.md) ·
-[ARCHITECTURE](../.claude/ARCHITECTURE.md) · [LEXICON](../.claude/LEXICON.md)
+[ARCHITECTURE](../ARCHITECTURE.md) · [LEXICON](../.claude/LEXICON.md)
 (임상 PDF → ICH 매핑 도메인 예시로 채워져 배포 — 프로젝트 시작 시 교체).
 
-- **ARCHITECTURE.md** — 진입점 표(도메인 → 대표 파일), 의존성 방향(Mermaid), 수정 금지 구역.
+- **ARCHITECTURE.md** — 진입점 표, 코드 배치표(어떤 코드를 어디에 두는가), import 방향표, 수정 금지 구역.
   다음 질문에 답해야 한다: 어떤 모듈이 존재하는가? 어디서 탐색을 시작하는가? 어떻게 연결되는가?
   어디는 건드리면 안 되는가?
 - **LEXICON.md** — 기획 용어 ↔ 코드/DB 명칭 표. "포인트"가 코드에서 `Mileage`인 것처럼 명칭
@@ -70,7 +71,7 @@ Claude Code의 실제 로딩 메커니즘 (공식 문서 기준, v2.1.198+):
 
 ## 4. 모듈별 CLAUDE.md — 모듈이 분화되면
 
-이 템플릿은 단일 top-level 패키지가 기본이므로 처음에는 루트 `CLAUDE.md` 하나로 충분하다.
+이 템플릿은 `src/` 아래 단일 패키지가 기본이므로 처음에는 루트의 `AGENTS.md` 하나로 충분하다.
 다음 조건의 서브모듈이 생기면 그 폴더에 `CLAUDE.md`를 추가한다:
 
 - 독립된 책임을 가짐 / 별도 의존성 규칙이 있음 / 특수한 실수가 반복됨 / 별도 검증 절차가 필요함
@@ -83,7 +84,7 @@ Claude Code의 실제 로딩 메커니즘 (공식 문서 기준, v2.1.198+):
 
 ## Responsibility
 담당: PDF → 구조화 데이터 추출, 추출 스키마 검증
-담당하지 않음: ICH element 매핑(→ ich/), 평가 실행(→ eval/)
+담당하지 않음: ICH element 매핑(→ ich/), 평가 실행(→ evals/)
 
 ## Entry Points (변경 유형별 시작 파일)
 | 변경 작업 | 먼저 볼 파일 | 관련 테스트 |
@@ -92,7 +93,7 @@ Claude Code의 실제 로딩 메커니즘 (공식 문서 기준, v2.1.198+):
 | 추출 스키마 | `schemas.py` | `tests/test_schemas.py` |
 
 ## Dependency Rules
-허용: `extract → domain` / 금지: `extract → ich` (역방향 참조 금지)
+허용: `extract → shared` / 금지: `extract → infrastructure`, `ich`의 내부 모듈 직접 import
 
 ## Invariants
 - 추출 결과는 저장 전 반드시 스키마 검증을 통과한다.
@@ -117,8 +118,8 @@ name: extract-developer
 description: 추출 모듈의 기능 구현과 버그 수정
 tools: Read, Edit, Write, Bash, Grep, Glob
 ---
-`{도메인명}/extract/` 범위에서 작업한다.
-작업 전 루트 CLAUDE.md, 모듈 CLAUDE.md, .claude/ARCHITECTURE.md를 확인한다.
+`src/my_project/extract/` 범위에서 작업한다.
+작업 전 AGENTS.md, 모듈 CLAUDE.md, ARCHITECTURE.md를 확인한다.
 모듈 외부 수정이 필요하면 직접 변경하지 말고 영향 파일과 이유를 먼저 보고한다.
 변경 후 make check를 실행한다.
 ```
@@ -136,8 +137,9 @@ tools: Read, Edit, Write, Bash, Grep, Glob
    (파일 내부 상세, 현재 동작)는 코드 수정마다 낡으므로 지도에 넣지 않는다. 판별: "어디로
    가야/가면 안 되나" → 지도, "그 안에서 어떻게 고치나" → 모듈 CLAUDE.md, "지금 어떻게 구현돼
    있나" → 아무 데도 (코드가 진실).
-2. **실시간 갱신** — 에이전트가 엉뚱한 파일을 건드리거나 같은 실수를 반복하면, 그 자리에서
-   "이 규칙을 GOTCHAS.md(또는 모듈 CLAUDE.md)에 추가해"라고 지시한다. 지도는 사고의 기록으로 자란다.
+2. **실시간 갱신** — 에이전트가 엉뚱한 파일을 건드리거나 같은 실수를 반복하면, 먼저 검사(린트 규칙,
+   import 계약, 테스트)로 막을 수 있는지 본다. 검사를 추가하고 기존 사례를 정리한 뒤, 검사로 옮길 수 없는
+   판단 기준만 GOTCHAS.md(또는 모듈 CLAUDE.md)에 적는다. 글로 쓴 규칙은 가장 약한 방어선이다.
 3. **주기 점검** — 지도가 구버전이 되면 거짓말을 한다. AI Readiness 채점·개선 제안 자동화는
    별도 skill로 구현 예정 (템플릿 범위 외 — [TEMPLATE_GUIDE](TEMPLATE_GUIDE.md) 결정 참고).
 
@@ -147,7 +149,7 @@ tools: Read, Edit, Write, Bash, Grep, Glob
 
 | 층 | 장치 | 역할 |
 |---|---|---|
-| 지시 | 루트 `CLAUDE.md` "코드 지도" 섹션 | 구조를 바꾼 에이전트가 같은 작업 안에서 지도를 갱신 |
+| 지시 | `AGENTS.md` "구조와 결정" 섹션 | 구조를 바꾼 에이전트가 같은 작업 안에서 지도를 갱신 |
 | 확인 강제 | Stop 훅 (`.claude/hooks/check-architecture-map.sh`) | 소스 `.py` 추가·삭제·이동이 있는데 ARCHITECTURE.md가 안 바뀐 채 작업을 끝내려 하면, 종료 전에 한 번 갱신 여부를 확인시킨다 (판단은 에이전트가 — 구조 변경이 아니면 그대로 종료 가능) |
 | 드리프트 검출 | 주기 점검 skill (예정) | 위 두 층이 놓친 지도-코드 불일치를 잡는 백스톱 |
 
@@ -156,5 +158,4 @@ tools: Read, Edit, Write, Bash, Grep, Glob
 커밋되지 않은 신규 파일이 남아 있는 동안은 매 작업 종료마다 다시 물을 수 있다 — `make check`
 통과 후 바로 커밋하는 기본 흐름을 따르면 발생하지 않는다.
 
-의사결정 기록(ADR)이 필요하면 이 저장소의 [TEMPLATE_GUIDE.md](TEMPLATE_GUIDE.md) 방식
-(번호 붙인 결정 + 이유)을 그대로 쓰면 된다.
+의사결정 기록(ADR)은 `docs/adr/`에 남긴다. 규칙은 [adr/README.md](adr/README.md)에 있다.
