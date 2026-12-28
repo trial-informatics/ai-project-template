@@ -1,5 +1,10 @@
 secrets/
 .env
+.env.*
+!.env.example
+
+# 원본 데이터는 커밋하지 않는다
+/data/
 
 __pycache__/
 *.pyc
