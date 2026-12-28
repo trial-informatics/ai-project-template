@@ -142,8 +142,8 @@ tools: Read, Edit, Write, Bash, Grep, Glob
    판단 기준만 GOTCHAS.md(또는 모듈 CLAUDE.md)에 적는다. 글로 쓴 규칙은 가장 약한 방어선이다.
 3. **주기 점검** — 지도가 구버전이 되면 거짓말을 한다. 깨진 경로와 오래 확인하지 않은 문서는
    `make check`(`scripts/validate_docs.py`)와 매주 도는 `docs-review-reminder.yml`이 잡는다. 경로는 맞는데
-   내용이 틀린 것은 못 잡는다 — AI Readiness 채점·개선 제안 자동화는 별도 skill로 구현 예정
-   (템플릿 범위 외 — [TEMPLATE_GUIDE](TEMPLATE_GUIDE.md) 결정 23, 32 참고).
+   내용이 틀린 것은 못 잡는다 — 주간 알림을 보고 `/docs-check`(문서와 코드 대조), `/structure-check`
+   (안 쓰는·커지는 코드)로 확인한다 ([TEMPLATE_GUIDE](TEMPLATE_GUIDE.md) 결정 32, 33 참고).
 
 ### 갱신 보장 장치 — 3층
 
@@ -153,7 +153,7 @@ tools: Read, Edit, Write, Bash, Grep, Glob
 |---|---|---|
 | 지시 | `AGENTS.md` "구조와 결정" 섹션 | 구조를 바꾼 에이전트가 같은 작업 안에서 지도를 갱신 |
 | 확인 강제 | Stop 훅 (`.claude/hooks/check-architecture-map.sh`) | 소스 `.py` 추가·삭제·이동이 있는데 ARCHITECTURE.md가 안 바뀐 채 작업을 끝내려 하면, 종료 전에 한 번 갱신 여부를 확인시킨다 (판단은 에이전트가 — 구조 변경이 아니면 그대로 종료 가능) |
-| 드리프트 검출 | `make check`의 경로 검사 + 주간 점검 workflow (`docs-review-reminder.yml`), 주기 점검 skill (예정) | 위 두 층이 놓친 지도-코드 불일치를 잡는 백스톱. 경로 검사는 없는 파일만, skill은 내용 불일치까지 |
+| 드리프트 검출 | `make check`의 경로 검사 + 주간 점검 workflow (`docs-review-reminder.yml`), 주간 알림 훅(`.claude/hooks/weekly_check.py`)이 권하는 `docs-check`·`structure-check` skill | 위 두 층이 놓친 지도-코드 불일치를 잡는 백스톱. 경로 검사는 없는 파일만, skill은 내용 불일치까지 |
 
 훅의 감지 규칙: `tests/` 제외 `.py` 파일의 추가/삭제/이동(git 기준)만 후보로 본다. 함수 내부
 수정(M)은 감지하지 않는다 — 지도에는 안정적인 정보만 있으므로 대부분의 수정은 지도와 무관하다.
