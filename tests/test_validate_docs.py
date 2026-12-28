@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import datetime as dt
 import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
 
-from scripts.validate_docs import main, validate
+from scripts.validate_docs import issue_report, main, run_checks, validate
 
 # 0001은 0004로 대체됐고, 0004는 0007로 부분 수정됐다. 유효한 결정은 0004와 0007.
 ADR_0001 = """\
@@ -55,6 +57,7 @@ ADR_0007 = """\
 
 DESIGN = """\
 # Design
+- Last reviewed: {YYYY-MM-DD}
 
 ## OCR
 - 결정 근거: [ADR-0004](adr/0004-replace-ocr-engine.md), [ADR-0007](adr/0007-route-invoices.md)
@@ -241,6 +244,95 @@ def test_other_docs_may_link_superseded_adr(root: Path) -> None:
     assert validate(root) == []
 
 
+# --- 에이전트 안내 문서의 경로 ---
+
+
+def write(root: Path, rel: str, text: str = "") -> Path:
+    path = root / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def test_agent_doc_paths_that_exist_pass(root: Path) -> None:
+    write(root, "src/my_project/extract/run.py")
+    write(
+        root,
+        "src/my_project/extract/CLAUDE.md",
+        "[run](run.py), `src/my_project/extract/run.py`, [web](https://example.com)\n"
+        "요소 `H.1/H.2`, 자리표시 `prompts/vNNN.txt`, 패턴 `src/**`, 조건부 `docs/adr/index.md`\n"
+        "```\n[펜스 안](gone.md) `src/my_project/gone.py`\n```\n",
+    )
+    assert validate(root) == []
+
+
+def test_agent_doc_missing_paths_fail(root: Path) -> None:
+    write(root, "src/my_project/extract/run.py")
+    write(root, "AGENTS.md", "[옛 위치](/home/me/proj/AGENTS.md)\n`src/my_project/gone.py`\n")
+    errors = validate(root)
+    assert_error(errors, "AGENTS.md:1: 없는 경로: /home/me/proj/AGENTS.md")
+    assert_error(errors, "AGENTS.md:2: 없는 경로: src/my_project/gone.py")
+
+
+def test_unfilled_template_docs_are_skipped(root: Path) -> None:
+    write(root, "src/.gitkeep")
+    write(root, "README.md", "> 이 템플릿을 처음 사용한다면 채운다.\n`src/my_project/extract/`\n")
+    assert validate(root) == []
+
+
+def test_other_worktrees_are_skipped(root: Path) -> None:
+    write(root, ".claude/worktrees/old/.git", "gitdir: elsewhere\n")
+    write(root, ".claude/worktrees/old/CLAUDE.md", "[없음](gone.md)\n")
+    assert validate(root) == []
+
+
+@pytest.mark.skipif(shutil.which("git") is None, reason="git 필요")
+def test_gitignored_paths_pass(root: Path) -> None:
+    subprocess.run(["git", "init", "-q", str(root)], check=True)
+    write(root, ".gitignore", "data/\n")
+    write(root, "README.md", "[원본 데이터](data/raw.csv)\n")
+    assert validate(root) == []
+    write(root, "README.md", "[결과](outputs/raw.csv)\n")
+    assert_error(validate(root), "README.md:1: 없는 경로: outputs/raw.csv")
+
+
+# --- Last reviewed ---
+
+REVIEWED = "docs/design.md"
+TODAY = dt.date(2026, 12, 21)
+
+
+def test_reviewed_doc_requires_last_reviewed(root: Path) -> None:
+    write(root, REVIEWED, "# 설계\n- Status: Implemented\n\n## 목적\n- Last reviewed: 2026-12-01\n")
+    assert_error(
+        validate(root, TODAY), f"{REVIEWED}: 머리말에 `- Last reviewed: YYYY-MM-DD`가 없음"
+    )
+
+
+def test_unfilled_review_date_is_skipped(root: Path) -> None:
+    write(root, REVIEWED, "# 설계\n- Last reviewed: {YYYY-MM-DD}\n")
+    assert run_checks(root, TODAY) == ([], [])
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [("2026-12-31", "미래 날짜"), ("2026/12/01", "YYYY-MM-DD 형식이 아님")],
+)
+def test_reviewed_doc_date_must_be_valid(root: Path, value: str, expected: str) -> None:
+    write(root, REVIEWED, f"# 설계\n- Last reviewed: {value}\n")
+    assert_error(validate(root, TODAY), expected)
+
+
+def test_old_review_is_a_warning_not_an_error(root: Path) -> None:
+    write(root, REVIEWED, "# 설계\n- Last reviewed: 2026-09-22\n")  # 90일 전
+    assert run_checks(root, TODAY) == ([], [])
+    write(root, REVIEWED, "# 설계\n- Last reviewed: 2026-09-21\n")  # 91일 전
+    errors, warnings = run_checks(root, TODAY)
+    assert errors == []
+    assert warnings == [f"{REVIEWED}: 마지막 확인 2026-09-21, 91일 지남 (기한 90일)"]
+    assert "확인 기한이 지난 문서" in issue_report(errors, warnings)
+
+
 # --- CLI ---
 
 
@@ -253,3 +345,14 @@ def test_main_exit_code_and_report(root: Path, capsys: pytest.CaptureFixture[str
     out = capsys.readouterr().out
     assert "0007-route-invoices.md: status" in out
     assert "문서 검증 실패: 오류 1건" in out
+
+
+def test_report_mode(root: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert main([str(root), "--report"]) == 0
+    assert capsys.readouterr().out == ""
+
+    edit(root / A7, "- Status: Accepted", "- Status: Done")
+    assert main([str(root), "--report"]) == 0
+    out = capsys.readouterr().out
+    assert "## 검증 오류" in out
+    assert "0007-route-invoices.md: status" in out

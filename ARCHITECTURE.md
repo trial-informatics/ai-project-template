@@ -19,7 +19,7 @@
 | 조립·실행 | `src/my_project/main.py` | 구체 어댑터를 만들어 기능과 파이프라인에 주입 |
 | 평가 | `evals/` | 평가 데이터셋 기반 정량 평가 |
 | 실행 스크립트 | `scripts/` | 운영 보조 명령 (로직은 패키지에 둔다) |
-| 문서 검증 | `scripts/validate_docs.py` | `docs/adr/`의 ADR 번호·상태·대체 관계 정적 검증 (`make check`에 포함) |
+| 문서 검증 | `scripts/validate_docs.py` | ADR 번호·상태·대체 관계, 안내 문서(`CLAUDE.md`·`AGENTS.md`·`README.md`)에 적힌 경로, 설계·요구사항의 `Last reviewed` 정적 검증 (`make check`에 포함, 매주 `docs-review-reminder.yml`이 이슈로 알림) |
 | 아키텍처 검사 | `scripts/check_architecture.py` | import 계약 실행. 모듈 폴더가 둘 이상인데 계약이 없으면 실패 (`make check`에 포함) |
 
 ## 2. 코드 배치표
@@ -83,6 +83,7 @@
 | 제품의 최초 전달 자료(Handoff)가 있을 때 | `docs/handoff.md` (원본 그대로 보존) |
 | 첫 Plan을 만들 때, 처음 완료할 때 | `docs/plans/active/`, `docs/plans/completed/` |
 | 유효한 ADR을 찾기 어려워질 때 | `docs/adr/index.md` |
+| 문서가 늘어 사람이 무엇을 직접 봐야 할지 모르게 될 때 | `docs/INDEX.md` 맨 위에 "사람이 직접 보는 문서" 몇 개만 두고, 나머지는 "필요할 때만"과 "기록(갱신하지 않음)"으로 나눈다. 직접 보는 문서는 머리말에 `Last reviewed`를 두고 `scripts/validate_docs.py`의 `REVIEWED_DOCS`에 넣는다 |
 | 느린 통합·E2E 테스트를 빠른 테스트와 나눠야 할 때 | `tests/unit/`, `tests/integration/`, `tests/e2e/`, `tests/fixtures/` |
 | 평가 데이터·지표·기준선이 늘 때 | `evals/datasets/`, `metrics/`, `runners/`, `baselines/`, `reports/` |
 | 비밀이 아닌 환경별 설정을 나눠야 할 때 | `configs/` |
