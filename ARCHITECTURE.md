@@ -21,6 +21,7 @@
 | 실행 스크립트 | `scripts/` | 운영 보조 명령 (로직은 패키지에 둔다) |
 | 문서 검증 | `scripts/validate_docs.py` | ADR 번호·상태·대체 관계, 안내 문서(`CLAUDE.md`·`AGENTS.md`·`README.md`)에 적힌 경로, 설계·요구사항의 `Last reviewed` 정적 검증 (`make check`에 포함, 매주 `docs-review-reminder.yml`이 이슈로 알림) |
 | 아키텍처 검사 | `scripts/check_architecture.py` | import 계약 실행. 모듈 폴더가 둘 이상인데 계약이 없으면 실패 (`make check`에 포함) |
+| 주간 점검 알림 | `.claude/hooks/weekly_check.py` | 일주일에 한 번 새로 생긴 구조 문제 후보와 문서 점검 때를 알린다 (세션 시작 훅) |
 
 ## 2. 코드 배치표
 
@@ -89,7 +90,7 @@
 | 비밀이 아닌 환경별 설정을 나눠야 할 때 | `configs/` |
 | 실제 배포·운영 환경이 생길 때 | `deployment/`, `docs/runbooks/`, 배포용 CI 워크플로 |
 | 코드에서 자동 생성하는 스키마·API 자료가 생길 때 | `docs/generated/` (손으로 고치지 않는다) |
-| 팀이 반복하는 AI 작업 절차가 생길 때 | `.claude/skills/` |
+| 팀이 반복하는 AI 작업 절차가 생길 때 | `.claude/skills/`에 추가 (점검용 `structure-check`, `docs-check`는 이미 있다) |
 
 성장한 서비스의 목표 구조는 다음과 같다. 전부 만들 필요는 없고, 위 표의 필요가 생긴 부분만 이 모양으로 늘린다.
 
