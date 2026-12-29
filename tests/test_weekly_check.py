@@ -71,6 +71,17 @@ def test_only_new_candidates_are_reported_weekly(repo: Path) -> None:
     assert "dead" not in run_hook(repo)
 
 
+def test_decision_check_is_suggested_only_when_decision_docs_change(repo: Path) -> None:
+    run_hook(repo)
+    commit(repo, "docs/plans/active/PLAN-0001.md", "진행 기록\n")
+    pass_days(repo, 8)
+    assert run_hook(repo) == ""  # 계획서는 거의 늘 바뀌므로 알리지 않는다
+
+    commit(repo, "docs/design.md", "결정 메모\n")
+    pass_days(repo, 8)
+    assert "/decision-check" in run_hook(repo)
+
+
 def test_automated_run_does_not_use_up_the_weekly_notice(repo: Path) -> None:
     commit(repo, "src/old.py", "def dead():\n    return 1\n")
     assert run_hook(repo, entrypoint="sdk-cli") == ""

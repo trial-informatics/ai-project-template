@@ -80,7 +80,7 @@
 | 기능의 실행 순서를 조정하는 코드가 생길 때 | `src/my_project/pipelines/` |
 | 외부 시스템 연결을 둘 이상의 기능이 쓰게 될 때 | `src/my_project/infrastructure/` |
 | 여러 기능에 실제로 공통이고 도메인과 무관한 코드가 생길 때 | `src/my_project/shared/` |
-| 여러 기능의 요구사항·설계가 따로 바뀌기 시작할 때 | `docs/requirements/`, `docs/designs/`와 각 색인. 기존 파일의 내용과 링크를 옮기고 원본을 남기지 않는다 |
+| 여러 기능의 요구사항·설계가 따로 바뀌기 시작할 때 | `docs/requirements/`, `docs/designs/`와 각 색인. 기존 파일의 내용과 링크를 옮기고 원본을 남기지 않는다. 결정 메모는 한 기능의 것이면 그 기능 문서로, 여러 기능에 걸치면 `docs/designs/README.md`의 표로 옮기고, `docs/design.md`를 가리키던 지침도 함께 고친다 |
 | 제품의 최초 전달 자료(Handoff)가 있을 때 | `docs/handoff.md` (원본 그대로 보존) |
 | 첫 Plan을 만들 때, 처음 완료할 때 | `docs/plans/active/`, `docs/plans/completed/` |
 | 유효한 ADR을 찾기 어려워질 때 | `docs/adr/index.md` |
@@ -90,7 +90,7 @@
 | 비밀이 아닌 환경별 설정을 나눠야 할 때 | `configs/` |
 | 실제 배포·운영 환경이 생길 때 | `deployment/`, `docs/runbooks/`, 배포용 CI 워크플로 |
 | 코드에서 자동 생성하는 스키마·API 자료가 생길 때 | `docs/generated/` (손으로 고치지 않는다) |
-| 팀이 반복하는 AI 작업 절차가 생길 때 | `.claude/skills/`에 추가 (점검용 `structure-check`, `docs-check`는 이미 있다) |
+| 팀이 반복하는 AI 작업 절차가 생길 때 | `.claude/skills/`에 추가 (점검용 `structure-check`, `docs-check`, `decision-check`는 이미 있다) |
 
 성장한 서비스의 목표 구조는 다음과 같다. 전부 만들 필요는 없고, 위 표의 필요가 생긴 부분만 이 모양으로 늘린다.
 
