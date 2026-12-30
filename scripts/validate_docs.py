@@ -13,13 +13,22 @@
 3. Status가 Superseded인 것과 `Superseded by`가 있는 것의 일치
 4. Supersedes ↔ Superseded by, Amends ↔ Amended by의 양방향 일치
 5. 설계 문서가 대체된(Superseded) ADR이나 없는 ADR 파일을 링크하지 않는지
+6. CLAUDE.md·AGENTS.md·README.md에 적힌 저장소 안 경로가 실제로 있는지
+   ("예시 파일"·"이 템플릿을 처음 사용한다면" 안내가 남은 문서는 건너뛴다)
+7. 현재 설계·요구사항 문서의 `Last reviewed` 날짜. 없거나 미래면 오류,
+   90일이 지났으면 경고(실패 아님). 자리표시 `{YYYY-MM-DD}`는 아직 안 채운 것으로 보고 건너뛴다
+
+--report: 오류와 경고를 GitHub 이슈 본문(Markdown)으로 출력하고 늘 0으로 끝난다.
+문제가 없으면 아무것도 출력하지 않는다(주간 점검 workflow용).
 """
 
 from __future__ import annotations
 
 import argparse
 import datetime as dt
+import os
 import re
+import subprocess
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -34,6 +43,11 @@ NUMBER_RE = re.compile(r"(?<!\d)\d{4}(?!\d)")
 FENCE_RE = re.compile(r"^\s*(`{3,}|~{3,})")
 LINK_RE = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
 INLINE_CODE_RE = re.compile(r"`[^`]*`")
+CODE_PATH_RE = re.compile(r"`([^`\s]+)`")
+URL_SCHEME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*:")
+# 경로가 아니라 자리표시·패턴·명령으로 보는 백틱 내용 (`vNNN.json`, `<id>/`, `src/**`, `../x` 등)
+NOT_A_PATH_RE = re.compile(r"[<>*{}$=|~:]|NNN|\.\.")
+LAST_REVIEWED_RE = re.compile(r"^- Last reviewed:\s*(.*)$")
 
 # 현재 구조를 설명하는 문서. 유효한(Accepted) ADR만 링크해야 한다.
 DESIGN_GLOBS = (
@@ -41,6 +55,22 @@ DESIGN_GLOBS = (
     "docs/design.md",
     "docs/designs/**/*.md",
 )
+# 에이전트 안내 문서. 적힌 경로가 실제로 있어야 한다.
+AGENT_DOC_NAMES = ("CLAUDE.md", "AGENTS.md", "README.md")
+SKIP_DIRS = {".git", ".venv", "node_modules"}
+# 아직 없는 파일·폴더를 조건부로 가리키는 문장. 경로 검사에서 뺀다.
+# 필요할 때 만드는 자리(ARCHITECTURE.md 5절)를 문서에서 가리키면 여기에 더한다.
+PATH_CHECK_IGNORE = {"docs/adr/index.md", "docs/designs", "docs/runbooks"}
+# 아직 채우지 않은 템플릿 문서의 표시. 이 표시가 남은 문서는 경로 검사에서 뺀다.
+EXAMPLE_MARKERS = ("**예시 파일**", "이 템플릿을 처음 사용한다면")
+# 사람이 내용을 확인하는 현재 문서. 머리말에 `Last reviewed`를 둔다.
+# 요구사항·설계를 기능별로 나누면(ARCHITECTURE.md 5절) 이 목록도 같은 변경에서 바꾼다.
+REVIEWED_DOCS = (
+    "docs/requirements.md",
+    "docs/design.md",
+)
+REVIEW_PLACEHOLDER = "{YYYY-MM-DD}"
+REVIEW_MAX_AGE_DAYS = 90
 # (새 ADR 쪽 항목, 옛 ADR 쪽 항목)
 RELATIONS = (("Supersedes", "Superseded by"), ("Amends", "Amended by"))
 # 승인을 거친 상태. 이 상태의 ADR이 가리키는 관계는 상대 파일에도 적혀 있어야 한다.
@@ -145,11 +175,11 @@ def check_relations(adrs: dict[str, Adr], errors: list[str]) -> None:
                     )
 
 
-def markdown_links(path: Path) -> list[str]:
-    """코드 펜스·인라인 코드 밖의 Markdown 링크 대상."""
-    targets: list[str] = []
+def prose_lines(path: Path) -> list[tuple[int, str]]:
+    """코드 펜스 밖의 (줄 번호, 줄)."""
+    lines: list[tuple[int, str]] = []
     fence = ""  # 열려 있는 펜스 마커 (닫는 펜스는 같은 문자로 같은 길이 이상)
-    for line in path.read_text(encoding="utf-8").splitlines():
+    for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         m = FENCE_RE.match(line)
         if fence:
             if m and m[1][0] == fence[0] and len(m[1]) >= len(fence) and line.strip() == m[1]:
@@ -157,8 +187,15 @@ def markdown_links(path: Path) -> list[str]:
         elif m:
             fence = m[1]
         else:
-            targets += LINK_RE.findall(INLINE_CODE_RE.sub("", line))
-    return targets
+            lines.append((lineno, line))
+    return lines
+
+
+def markdown_links(path: Path) -> list[str]:
+    """코드 펜스·인라인 코드 밖의 Markdown 링크 대상."""
+    return [
+        t for _, line in prose_lines(path) for t in LINK_RE.findall(INLINE_CODE_RE.sub("", line))
+    ]
 
 
 def check_design_links(path: Path, adrs: dict[str, Adr], adr_dir: Path, errors: list[str]) -> None:
@@ -179,6 +216,114 @@ def check_design_links(path: Path, adrs: dict[str, Adr], adr_dir: Path, errors: 
             )
 
 
+def git_ignored(root: Path, paths: list[Path]) -> set[Path]:
+    """paths 중 .gitignore 대상 (git 저장소가 아니거나 git이 없으면 빈 집합)."""
+    rels = sorted({p.relative_to(root).as_posix() for p in paths})
+    if not rels:
+        return set()
+    try:
+        out = subprocess.run(
+            ["git", "-C", str(root), "check-ignore", "--stdin"],
+            input="\n".join(rels),
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    except OSError:
+        return set()
+    return {root / line for line in out.stdout.splitlines() if line}
+
+
+def find_agent_docs(root: Path) -> list[Path]:
+    """CLAUDE.md·AGENTS.md·README.md. 다른 git 작업 트리(worktree 등)와 .gitignore 대상은 뺀다."""
+    found: list[Path] = []
+    for dirpath, dirnames, filenames in os.walk(root):
+        here = Path(dirpath)
+        dirnames[:] = sorted(
+            d for d in dirnames if d not in SKIP_DIRS and not (here / d / ".git").exists()
+        )
+        found += [here / f for f in filenames if f in AGENT_DOC_NAMES]
+    ignored = git_ignored(root, found)
+    return sorted(p for p in found if p not in ignored)
+
+
+def check_agent_doc_paths(root: Path, errors: list[str]) -> None:
+    """에이전트 안내 문서의 링크와 백틱 경로가 실제로 있는지.
+
+    링크는 문서 위치 기준으로 푼다. 백틱 경로는 문서 폴더, 서비스 폴더(`db_mapping/` 등),
+    저장소 루트 중 하나에서 첫 폴더가 실제로 있을 때만 경로로 보고 검사한다
+    (`H.1/H.2` 같은 요소 번호를 경로로 오인하지 않기 위해). .gitignore 대상은 통과시킨다.
+    """
+    root = root.resolve()
+    missing: list[tuple[str, str, list[Path]]] = []  # (위치, 적힌 값, 후보 경로들)
+    for doc in find_agent_docs(root):
+        if any(marker in doc.read_text(encoding="utf-8") for marker in EXAMPLE_MARKERS):
+            continue
+        rel_doc = doc.relative_to(root)
+        anchors = [doc.parent, root / rel_doc.parts[0], root] if len(rel_doc.parts) > 1 else [root]
+        for lineno, line in prose_lines(doc):
+            where = f"{rel_doc.as_posix()}:{lineno}"
+            for target in LINK_RE.findall(INLINE_CODE_RE.sub("", line)):
+                rel = target.partition("#")[0]
+                if rel and not URL_SCHEME_RE.match(rel):
+                    candidates = [(doc.parent / rel).resolve()]
+                    if not candidates[0].exists():
+                        missing.append((where, target, candidates))
+            for token in CODE_PATH_RE.findall(LINK_RE.sub("", line)):
+                rel = token.rstrip("/")
+                if "/" not in token or token.startswith(("-", "/")) or NOT_A_PATH_RE.search(token):
+                    continue
+                if rel in PATH_CHECK_IGNORE or not any(
+                    (a / rel.split("/")[0]).is_dir() for a in anchors
+                ):
+                    continue
+                candidates = [a / rel for a in anchors]
+                if not any(c.exists() for c in candidates):
+                    missing.append((where, token, candidates))
+    inside = [c for _, _, cs in missing for c in cs if c.is_relative_to(root)]
+    ignored = git_ignored(root, inside)
+    for where, shown, candidates in missing:
+        if not any(c in ignored for c in candidates):
+            errors.append(f"{where}: 없는 경로: {shown}")
+
+
+def check_reviewed_docs(root: Path, today: dt.date, errors: list[str]) -> list[str]:
+    """`Last reviewed`가 없거나 형식이 틀리거나 미래면 오류. 기한이 지난 문서는 경고로 돌려준다.
+
+    파일이 없으면 건너뛴다 (옮기거나 지우면 docs/README.md의 링크가 경로 검사에 걸린다).
+    """
+    warnings: list[str] = []
+    for rel in REVIEWED_DOCS:
+        path = root / rel
+        if not path.exists():
+            continue
+        value = None
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if line.startswith("## "):
+                break
+            if m := LAST_REVIEWED_RE.match(line):
+                value = m[1].strip()
+                break
+        if value is None:
+            errors.append(f"{rel}: 머리말에 `- Last reviewed: YYYY-MM-DD`가 없음")
+            continue
+        if value == REVIEW_PLACEHOLDER:
+            continue
+        try:
+            reviewed = _iso_date(value)
+        except ValueError:
+            errors.append(f"{rel}: Last reviewed가 YYYY-MM-DD 형식이 아님: {value}")
+            continue
+        age = (today - reviewed).days
+        if age < 0:
+            errors.append(f"{rel}: Last reviewed가 미래 날짜임: {value}")
+        elif age > REVIEW_MAX_AGE_DAYS:
+            warnings.append(
+                f"{rel}: 마지막 확인 {value}, {age}일 지남 (기한 {REVIEW_MAX_AGE_DAYS}일)"
+            )
+    return warnings
+
+
 def find_docs(root: Path) -> tuple[list[Path], list[Path]]:
     """검증 대상: (ADR 파일 목록, 설계 문서 목록)."""
     adr_paths = sorted(p for p in (root / "docs" / "adr").glob("*.md") if ADR_FILE_RE.match(p.name))
@@ -186,8 +331,13 @@ def find_docs(root: Path) -> tuple[list[Path], list[Path]]:
     return adr_paths, design_paths
 
 
-def validate(root: Path) -> list[str]:
-    """root 아래 ADR과 설계 문서를 검증해 오류 메시지 목록을 돌려준다 (비어 있으면 통과)."""
+def validate(root: Path, today: dt.date | None = None) -> list[str]:
+    """root 아래 문서를 검증해 오류 메시지 목록을 돌려준다 (비어 있으면 통과)."""
+    return run_checks(root, today or dt.date.today())[0]
+
+
+def run_checks(root: Path, today: dt.date) -> tuple[list[str], list[str]]:
+    """(오류, 경고)."""
     adr_paths, design_paths = find_docs(root)
     errors: list[str] = []
     adrs: dict[str, Adr] = {}  # 번호 → ADR
@@ -203,17 +353,46 @@ def validate(root: Path) -> list[str]:
     check_relations(adrs, errors)
     for path in design_paths:
         check_design_links(path, adrs, root / "docs" / "adr", errors)
-    return errors
+    check_agent_doc_paths(root, errors)
+    warnings = check_reviewed_docs(root, today, errors)
+    return errors, warnings
+
+
+def issue_report(errors: list[str], warnings: list[str]) -> str:
+    """주간 점검 이슈 본문. 문제가 없으면 빈 문자열."""
+    if not errors and not warnings:
+        return ""
+    parts = [
+        "`scripts/validate_docs.py`가 매주 찾은 문서 문제다. "
+        "고치면 다음 점검에서 이 이슈가 닫힌다.\n"
+    ]
+    if warnings:
+        parts.append("## 확인 기한이 지난 문서\n")
+        parts.append("내용을 읽고 맞으면 머리말의 `Last reviewed`를 오늘 날짜로 바꾼다.\n")
+        parts += [f"- {w}" for w in warnings]
+        parts.append("")
+    if errors:
+        parts.append("## 검증 오류\n")
+        parts += [f"- {e}" for e in errors]
+        parts.append("")
+    return "\n".join(parts)
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="ADR 정적 검증")
     parser.add_argument("root", nargs="?", default=".", type=Path)
-    root: Path = parser.parse_args(argv).root
+    parser.add_argument("--report", action="store_true", help="이슈 본문 출력, 늘 0으로 끝남")
+    args = parser.parse_args(argv)
+    root: Path = args.root
 
-    errors = validate(root)
+    errors, warnings = run_checks(root, dt.date.today())
+    if args.report:
+        print(issue_report(errors, warnings), end="")
+        return 0
     for error in errors:
         print(error)
+    for warning in warnings:
+        print(f"경고: {warning}")
     if errors:
         print(f"문서 검증 실패: 오류 {len(errors)}건")
         return 1

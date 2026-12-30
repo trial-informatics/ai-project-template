@@ -60,7 +60,9 @@ make check   # 품질 게이트: 포맷 → 린트 → 타입 → 테스트 → 
 ├── .claude/             # Claude Code 전용 설정
 │   ├── rules/GOTCHAS.md # 전역 함정 (매 세션 자동 로드)
 │   ├── LEXICON.md       # 도메인 용어집 (필요할 때 읽음)
-│   ├── hooks/           # 지도 갱신 확인 Stop 훅
+│   ├── hooks/           # 지도 갱신 확인 Stop 훅, 주간 점검 알림 훅
+│   ├── skills/          # 점검 절차: structure-check(안 쓰는·커지는 코드), docs-check(문서와 코드 대조)
+│   ├── structure-check.json  # 구조 점검에서 뺄 보관 구역
 │   └── settings.json    # 훅 등록
 ├── .github/             # CI(make check), 이슈·PR 양식
 ├── secrets/             # (gitignore) 비밀값, 커밋 금지

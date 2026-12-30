@@ -24,5 +24,5 @@ check:
 	uv run pytest || test $$? -eq 5
 	# 아키텍처 검사: import 계약이 있으면 실행하고, 모듈 폴더가 둘 이상인데 계약이 없으면 실패한다
 	uv run python scripts/check_architecture.py
-	# 문서 검사: docs/adr/의 ADR 번호·상태·대체 관계 (ADR이 없으면 0개로 통과)
+	# 문서 검사: ADR 번호·상태·대체 관계, 안내 문서의 경로, Last reviewed (ADR이 없으면 0개로 통과)
 	uv run python scripts/validate_docs.py

@@ -1,0 +1,45 @@
+name: Docs review reminder
+
+# 매주 문서를 점검해(scripts/validate_docs.py --report) 문제가 있으면 이슈 하나를 열거나 갱신하고,
+# 문제가 없어지면 닫는다. 점검 대상: 확인 기한(90일)이 지난 문서, 깨진 경로, ADR 오류.
+# 코드 파일만 옮겨 문서의 경로가 깨진 경우도 여기서 잡는다. AI를 부르지 않는다.
+# schedule은 기본 브랜치(main)에 이 파일이 있어야 돈다.
+on:
+  schedule:
+    - cron: "0 0 * * 1" # 매주 월요일 09:00 KST
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v3
+
+      - name: Set up Python
+        run: uv python install 3.12
+
+      - run: uv run --no-dev python scripts/validate_docs.py --report > report.md
+
+      - name: Open, update or close the reminder issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: "문서 점검: 확인 기한이 지났거나 깨진 문서"
+        run: |
+          number=$(gh issue list --state open --search "in:title \"$TITLE\"" --json number,title \
+            --jq "map(select(.title == env.TITLE)) | .[0].number // empty")
+          if [ -s report.md ]; then
+            if [ -n "$number" ]; then
+              gh issue edit "$number" --body-file report.md
+            else
+              gh issue create --title "$TITLE" --body-file report.md
+            fi
+          elif [ -n "$number" ]; then
+            gh issue close "$number" --comment "이번 점검에서 문제가 없어 닫는다."
+          fi
