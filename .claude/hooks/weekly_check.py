@@ -1,6 +1,7 @@
 """SessionStart 훅: 일주일에 한 번, 지난번 뒤로 새로 생긴 구조 문제 후보와 문서 점검 때를 알린다.
 
-알리기만 한다. 점검은 사용자가 요청하면 structure-check, docs-check 스킬이 한다.
+알리기만 한다. 점검은 사용자가 요청하면 structure-check, docs-check,
+decision-check 스킬이 한다.
 AI를 부르지 않는다. 기록은 .git/ 안에 두므로 커밋되지 않고, 알림은 사람마다 따로 온다.
 """
 
@@ -18,6 +19,8 @@ SCAN_TIMEOUT = 50  # 초. settings.json의 훅 timeout(60)보다 짧게 둔다
 REGROWTH = 1.3  # 이미 알린 함수도 그때보다 이만큼 커지면 다시 알린다
 SHOWN = 3  # 검사마다 이름을 보여 줄 후보 수
 STATE_NAME = "weekly-check.json"
+# 결정을 적는 문서. 계획서는 거의 모든 커밋에서 바뀌어 넣지 않는다
+DECISION_DOCS = ("docs/design.md", "docs/designs", "docs/adr")
 LABELS = {
     "unused": "부르는 곳이 없는 함수",
     "tests_only": "테스트만 부르는 함수",
@@ -116,6 +119,11 @@ def check(root: Path, state_path: Path) -> list[str]:
         if changed not in ("", "0"):
             lines.append(f"[주간 점검] 지난 알림 뒤 코드를 고친 커밋이 {changed}개 있습니다.")
             lines.append("  설계 문서가 아직 맞는지 확인하려면: /docs-check")
+    if state.get("commit") and (skills / "decision-check/SKILL.md").is_file():
+        changed = git(root, "rev-list", "--count", f"{state['commit']}..HEAD", "--", *DECISION_DOCS)
+        if changed not in ("", "0"):
+            lines.append(f"[주간 점검] 결정을 적는 문서를 고친 커밋이 {changed}개 있습니다.")
+            lines.append("  옛 결정이 다른 문서에 남았는지 확인하려면: /decision-check")
     return lines
 
 

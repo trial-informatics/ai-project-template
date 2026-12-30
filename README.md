@@ -34,6 +34,14 @@ make check   # 품질 게이트: 포맷 → 린트 → 타입 → 테스트 → 
 
 코드 수정 후에는 항상 `make format` → `make check`를 실행합니다.
 
+## 점검
+
+Claude Code를 쓰면 일주일에 한 번 세션 시작 때 훅이 새로 생긴 구조 문제 후보와 문서를 점검할 때를 알립니다 (알릴 것이 없으면 조용합니다). 점검은 요청할 때만 돌고 보고까지만 합니다. 고치는 것은 보고를 보고 고른 항목만 합니다.
+
+- `/structure-check`: 안 쓰는 코드와 커진 함수
+- `/docs-check`: 문서 설명이 코드와 다른 곳
+- `/decision-check`: 바뀐 결정과 어긋나는 옛 글
+
 ## 폴더 구조
 
 ```
@@ -61,16 +69,17 @@ make check   # 품질 게이트: 포맷 → 린트 → 타입 → 테스트 → 
 │   ├── rules/GOTCHAS.md # 전역 함정 (매 세션 자동 로드)
 │   ├── LEXICON.md       # 도메인 용어집 (필요할 때 읽음)
 │   ├── hooks/           # 지도 갱신 확인 Stop 훅, 주간 점검 알림 훅
-│   ├── skills/          # 점검 절차: structure-check(안 쓰는·커지는 코드), docs-check(문서와 코드 대조)
+│   ├── skills/          # 점검 절차: structure-check(안 쓰는·커지는 코드), docs-check(문서와 코드 대조), decision-check(결정과 어긋나는 옛 글)
 │   ├── structure-check.json  # 구조 점검에서 뺄 보관 구역
-│   └── settings.json    # 훅 등록
-├── .github/             # CI(make check), 이슈·PR 양식
+│   └── settings.json    # 훅 등록, 비밀 파일 읽기 차단
+├── .github/             # CI(make check), 주간 문서 점검 알림, 이슈·PR 양식
 ├── secrets/             # (gitignore) 비밀값, 커밋 금지
 ├── .env.example
 ├── Makefile             # setup / run / test / format / check 표준 명령
 ├── pyproject.toml       # 의존성, 도구 설정, import 검사 계약
 ├── AGENTS.md            # AI 코딩 에이전트 공통 지침
 ├── CLAUDE.md            # Claude Code용 (AGENTS.md를 불러옴)
+├── CLAUDE_MD_DESIGN_GUIDE.md  # 폴더 계층별 CLAUDE.md 설계 일반론 (영문)
 ├── ARCHITECTURE.md      # 진입점, 코드 배치표, import 방향표
 └── README.md            # 이 파일
 ```
